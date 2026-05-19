@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C&A 560 · Pavimento Inferior · Planta 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f1117;
+  --bg2: #181c25;
+  --bg3: #1e2330;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #e8eaf0;
+  --text2: #9098ac;
+  --text3: #5a6070;
+  --accent: #4f9cf9;
+  --accent2: #7c6af7;
+  --yellow: #f4c842;
+  --green: #4ecb8d;
+  --red: #f06060;
+  --font: 'DM Sans', sans-serif;
+  --mono: 'DM Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); overflow-x: hidden; }
+
+/* HEADER */
+#header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(15,17,23,0.95); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+#header .logo {
+  font-family: var(--mono); font-size: 13px; font-weight: 500;
+  color: var(--accent); letter-spacing: 0.05em; white-space: nowrap;
+}
+#header .subtitle { font-size: 11px; color: var(--text3); font-family: var(--mono); white-space: nowrap; }
+.sep { width: 1px; height: 24px; background: var(--border2); flex-shrink: 0; }
+#view-btns { display: flex; gap: 4px; }
+.vbtn {
+  font-size: 11px; padding: 5px 12px; border-radius: 6px;
+  border: 1px solid var(--border2); background: transparent;
+  color: var(--text2); cursor: pointer; font-family: var(--font); transition: all .18s;
+  white-space: nowrap;
+}
+.vbtn:hover { border-color: var(--accent); color: var(--accent); }
+.vbtn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+#layer-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+.lbtn {
+  font-size: 10px; padding: 4px 10px; border-radius: 20px;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--text3); cursor: pointer; font-family: var(--font); transition: all .18s;
+  display: flex; align-items: center; gap: 5px;
+}
+.lbtn.on { border-color: var(--border2); color: var(--text); }
+.lbtn .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.lbtn:hover { border-color: var(--border2); }
+#print-btn {
+  margin-left: auto; font-size: 11px; padding: 5px 14px; border-radius: 6px;
+  border: 1px solid var(--border2); background: transparent; color: var(--text2);
+  cursor: pointer; font-family: var(--mono); transition: all .18s; white-space: nowrap;
+}
+#print-btn:hover { border-color: var(--yellow); color: var(--yellow); }
+
+/* CANVAS AREA */
+#main { padding-top: 70px; width: 100%; display: flex; flex-direction: column; align-items: center; }
+#canvas-wrap { width: 100%; max-width: 1200px; position: relative; padding: 0 16px; }
+canvas { display: block; width: 100%; cursor: grab; border-radius: 8px; }
+canvas:active { cursor: grabbing; }
+
+/* TOOLTIP */
+#tooltip {
+  position: fixed; z-index: 200; pointer-events: none;
+  background: rgba(15,17,23,0.97); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 10px 14px; min-width: 180px; max-width: 240px;
+  opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s;
+}
+#tooltip.show { opacity: 1; transform: translateY(0); }
+#tooltip .tt-title { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+#tooltip .tt-code { font-family: var(--mono); font-size: 10px; color: var(--accent); margin-bottom: 6px; }
+#tooltip .tt-row { font-size: 11px; color: var(--text2); display: flex; gap: 6px; margin-top: 3px; }
+#tooltip .tt-icon { opacity: 0.7; }
+
+/* LEGEND */
+#legend-bar {
+  width: 100%; max-width: 1200px; padding: 14px 20px;
+  display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
+}
+.leg { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text2); cursor: default; }
+.leg-swatch { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+.leg:hover { color: var(--text); }
+
+/* INFO PANEL */
+#info-panel {
+  width: 100%; max-width: 1200px; padding: 0 20px 16px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px;
+}
+.info-card {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 14px;
+}
+.info-card .ic-label { font-size: 10px; color: var(--text3); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+.info-card .ic-val { font-size: 18px; font-weight: 600; color: var(--text); }
+.info-card .ic-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+/* CONTROLS HINT */
+#hint { text-align: center; font-size: 11px; color: var(--text3); padding: 8px 0 16px; font-family: var(--mono); }
+
+/* PRINT */
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  #header, #hint, #info-panel { display: none !important; }
+  #main { padding-top: 0 !important; }
+  canvas { border-radius: 0 !important; }
+  #legend-bar { border-top: 1px solid #ddd; }
+  .leg { color: #333 !important; }
+  @page { margin: 1cm; size: A3 landscape; }
+}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div>
+    <div class="logo">C&A 560 · NIT · PAV. INFERIOR</div>
+    <div class="subtitle">IDV — Inst. Dados e Voz · Rev.02 · 06/04/2026</div>
+  </div>
+  <div class="sep"></div>
+  <div id="view-btns">
+    <button class="vbtn active" onclick="setView('iso')">Isométrica</button>
+    <button class="vbtn" onclick="setView('top')">Planta</button>
+    <button class="vbtn" onclick="setView('side')">Lateral</button>
+  </div>
+  <div class="sep"></div>
+  <div id="layer-btns">
+    <button class="lbtn on" id="lbtn-estrutura" onclick="toggleLayer('estrutura')"><span class="dot" style="background:#C4A882"></span>Estrutura</button>
+    <button class="lbtn on" id="lbtn-vendas" onclick="toggleLayer('vendas')"><span class="dot" style="background:#4e7fa8"></span>Vendas</button>
+    <button class="lbtn on" id="lbtn-servicos" onclick="toggleLayer('servicos')"><span class="dot" style="background:#7a9a6a"></span>Serviços</button>
+    <button class="lbtn on" id="lbtn-telecom" onclick="toggleLayer('telecom')"><span class="dot" style="background:#8b6eb5"></span>Telecom</button>
+    <button class="lbtn on" id="lbtn-acesso" onclick="toggleLayer('acesso')"><span class="dot" style="background:#c96a3a"></span>Acessos</button>
+    <button class="lbtn on" id="lbtn-wifi" onclick="toggleLayer('wifi')"><span class="dot" style="background:#4ab0c8"></span>Wi-Fi</button>
+    <button class="lbtn on" id="lbtn-cameras" onclick="toggleLayer('cameras')"><span class="dot" style="background:#e8b040"></span>Câmeras</button>
+  </div>
+  <button id="print-btn" onclick="preparePrint()">⎙ Imprimir / PDF</button>
+</div>
+
+<div id="main">
+  <div id="canvas-wrap">
+    <canvas id="c"></canvas>
+  </div>
+
+  <div id="legend-bar">
+    <div class="leg"><div class="leg-swatch" style="background:#4e7fa8"></div>Área de vendas</div>
+    <div class="leg"><div class="leg-swatch" style="background:#7a9a6a"></div>Serviços / retaguarda</div>
+    <div class="leg"><div class="leg-swatch" style="background:#88a070"></div>Circulação</div>
+    <div class="leg"><div class="leg-swatch" style="background:#C4A882"></div>Pilar / estrutura</div>
+    <div class="leg"><div class="leg-swatch" style="background:#8b6eb5"></div>Rack de lógica (IDV)</div>
+    <div class="leg"><div class="leg-swatch" style="background:#c96a3a"></div>Porta de enrolar</div>
+    <div class="leg"><div class="leg-swatch" style="background:#6FA8B0"></div>Plataforma elevatória</div>
+    <div class="leg"><div class="leg-swatch" style="background:#d4a040"></div>Escada / acesso térreo</div>
+    <div class="leg"><div class="leg-swatch" style="background:#4ab0c8"></div>Access Point Wi-Fi</div>
+    <div class="leg"><div class="leg-swatch" style="background:#e8b040"></div>Câmera / contador de fluxo</div>
+    <div class="leg"><div class="leg-swatch" style="background:#9a5050"></div>Antena antifurto (EAS)</div>
+  </div>
+
+  <div id="info-panel">
+    <div class="info-card"><div class="ic-label">Access Points</div><div class="ic-val">10</div><div class="ic-sub">AP-01 ao AP-10</div></div>
+    <div class="info-card"><div class="ic-label">Câmeras / Contagem</div><div class="ic-val">6</div><div class="ic-sub">Sistema de fluxo</div></div>
+    <div class="info-card"><div class="ic-label">Antenas Antifurto</div><div class="ic-val">4</div><div class="ic-sub">EAS — entreforro</div></div>
+    <div class="info-card"><div class="ic-label">Rack de Lógica</div><div class="ic-val">1</div><div class="ic-sub">Mini rack IDV</div></div>
+    <div class="info-card"><div class="ic-label">Pontos de Lógica</div><div class="ic-val">RJ-45</div><div class="ic-sub">Dados e voz</div></div>
+    <div class="info-card"><div class="ic-label">Escala original</div><div class="ic-val">1:100</div><div class="ic-sub">Prancha IDV 01/02</div></div>
+  </div>
+
+  <div id="hint">Arraste para rotacionar · Scroll para zoom · Clique num elemento para detalhes · Use os filtros de camada no topo</div>
+</div>
+
+<div id="tooltip">
+  <div class="tt-title" id="tt-title">—</div>
+  <div class="tt-code" id="tt-code">—</div>
+  <div id="tt-body"></div>
+</div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────────────────
+const C = document.getElementById('c');
+const ctx = C.getContext('2d');
+const tooltip = document.getElementById('tooltip');
+const ttTitle = document.getElementById('tt-title');
+const ttCode  = document.getElementById('tt-code');
+const ttBody  = document.getElementById('tt-body');
+
+let W, H;
+function resize() {
+  const wrap = document.getElementById('canvas-wrap');
+  const r = wrap.getBoundingClientRect();
+  W = r.width - 32;
+  H = Math.round(W * 0.6);
+  C.width  = Math.round(W * devicePixelRatio);
+  C.height = Math.round(H * devicePixelRatio);
+  C.style.width  = W + 'px';
+  C.style.height = H + 'px';
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  draw();
+}
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let view = 'iso';
+let rotX = 0.52, rotZ = 0.62, zoom = 1, panX = 0, panY = 0;
+let dragging = false, lastX = 0, lastY = 0;
+let hovered = null;
+const layers = { estrutura:true, vendas:true, servicos:true, telecom:true, acesso:true, wifi:true, cameras:true };
+
+// ── FLOOR PLAN DATA ───────────────────────────────────────────────────────────
+// Grid: 8 colunas (O‑W) × 6 fileiras (20‑25). Unidade = 1 módulo ≈ 3m real.
+// x=0 = coluna O, y=0 = fileira 20 (fundo/shopping), y=5 = frente da loja.
+
+const ROOMS = [
+  // ── FACHADA / ACESSO (y≈0)
+  { id:'porta1', layer:'acesso', label:'Porta de Enrolar\n(Existente)', code:'PE-01',
+    x:0, y:0, w:1.8, d:0.18, h:2.6, color:'#c96a3a',
+    info:[ ['Tipo','Porta de enrolar existente'], ['Obs','Mantida — sem alteração'] ] },
+  { id:'porta2', layer:'acesso', label:'Porta de Enrolar\n(Nova com Mainel)', code:'PE-02',
+    x:2.1, y:0, w:2.0, d:0.18, h:2.6, color:'#e07040',
+    info:[ ['Tipo','Porta de enrolar nova'], ['Obs','A executar com mainel'] ] },
+  { id:'porta3', layer:'acesso', label:'Acesso\nLateral', code:'PE-03',
+    x:4.4, y:0, w:1.2, d:0.18, h:2.6, color:'#c96a3a',
+    info:[ ['Tipo','Acesso lateral'], ['Obs','Existente'] ] },
+
+  // ── ÁREA DE VENDAS PRINCIPAL
+  { id:'vendas_a', layer:'vendas', label:'Área de Vendas A\nColuna O‑R / 21‑23', code:'VND-A',
+    x:0, y:0.2, w:3.8, d:3.0, h:1.9, color:'#3a6a94',
+    info:[ ['Uso','Área de vendas principal'], ['Coluna','O a R'], ['Fileira','21 a 23'],
+           ['Infra','Pontos de lógica RJ-45'], ['Obs','Access Points AP-01, AP-04, AP-05'] ] },
+  { id:'vendas_b', layer:'vendas', label:'Área de Vendas B\nColuna R‑V / 21‑23', code:'VND-B',
+    x:4.0, y:0.2, w:3.6, d:3.0, h:1.9, color:'#3a6a94',
+    info:[ ['Uso','Área de vendas secundária'], ['Coluna','R a V'], ['Fileira','21 a 23'],
+           ['Infra','Pontos de lógica RJ-45'], ['Obs','Access Points AP-06, AP-07, AP-08'] ] },
+  { id:'vendas_fundo', layer:'vendas', label:'Área de Vendas\nFundo / Coluna W', code:'VND-C',
+    x:7.2, y:0.2, w:0.8, d:3.0, h:1.9, color:'#3d6890',
+    info:[ ['Uso','Vendas — faixa fundo'], ['Coluna','V a W'], ['Obs','Adjacente ao depósito'] ] },
+
+  // ── CORREDORES / CIRCULAÇÃO
+  { id:'circ_central', layer:'servicos', label:'Corredor Central', code:'CIR-01',
+    x:0, y:3.2, w:8, d:0.7, h:1.9, color:'#6a8a5a',
+    info:[ ['Tipo','Corredor de circulação'], ['Obs','Liga vendas à retaguarda'] ] },
+  { id:'circ_lateral', layer:'servicos', label:'Circulação\nFundo', code:'CIR-02',
+    x:0, y:4.6, w:6, d:0.7, h:1.9, color:'#5e7a50',
+    info:[ ['Tipo','Circulação lateral'], ['Obs','Acesso retaguarda e plataforma'] ] },
+
+  // ── RETAGUARDA / DEPÓSITO
+  { id:'deposito', layer:'servicos', label:'Retaguarda /\nDepósito', code:'RET-01',
+    x:0, y:3.9, w:3.5, d:0.7, h:2.4, color:'#7a8a74',
+    info:[ ['Uso','Estoque e retaguarda'], ['Obs','Sem interferência de IDV'] ] },
+  { id:'vestiario', layer:'servicos', label:'Vestiário /\nProva', code:'VES-01',
+    x:3.7, y:3.9, w:2.5, d:0.7, h:2.4, color:'#7a8a74',
+    info:[ ['Uso','Vestiário / cabines de prova'], ['Obs','Área sem interferência'] ] },
+  { id:'administracao', layer:'servicos', label:'Administração', code:'ADM-01',
+    x:6.4, y:3.9, w:1.6, d:1.5, h:2.4, color:'#6a7a6a',
+    info:[ ['Uso','Escritório / administração'], ['Obs','Onde fica o mini rack IDV'] ] },
+
+  // ── RACK / TELECOM
+  { id:'rack', layer:'telecom', label:'Mini Rack\nIDV / Lógica', code:'RACK-01',
+    x:6.5, y:4.2, w:0.55, d:0.55, h:2.2, color:'#6a4ea0',
+    info:[ ['Equipamento','Mini Rack de Lógica'], ['Disciplina','IDV — Dados e Voz'],
+           ['Obs','Concentra todos os cabos de rede'], ['Altura','≈ 1,80m do piso'],
+           ['Nota','Switch + patch panel instalados aqui'] ] },
+
+  // ── PLATAFORMA ELEVATÓRIA
+  { id:'plataforma', layer:'acesso', label:'Plataforma\nElevatória', code:'PLAT-01',
+    x:0.1, y:4.1, w:1.1, d:1.1, h:0.18, color:'#3a8898',
+    info:[ ['Equipamento','Plataforma Elevatória'], ['Status','Reinstalar (HID)'],
+           ['Obs','Acesso entre pavimentos'] ] },
+
+  // ── ESCADA
+  { id:'escada', layer:'acesso', label:'Escada\nTérreo ↑', code:'ESC-01',
+    x:3.8, y:4.2, w:1.8, d:1.1, h:0.22, color:'#c0943a',
+    info:[ ['Tipo','Escada — sobe para o Térreo'], ['Obs','EC 100x50 — eletroduto desce por aqui'],
+           ['Nota','Infraestrutura de lógica desce pelo tubo decorativo'] ] },
+
+  // ── PILARES
+  { id:'pilar1', layer:'estrutura', label:'Pilar', code:'PIL-01', x:1.85,y:1.9,w:0.3,d:0.3,h:3.8,color:'#b09060',
+    info:[ ['Tipo','Pilar existente do shopping'], ['Obs','Não interfere no projeto'] ] },
+  { id:'pilar2', layer:'estrutura', label:'Pilar', code:'PIL-02', x:3.85,y:1.9,w:0.3,d:0.3,h:3.8,color:'#b09060',
+    info:[ ['Tipo','Pilar existente do shopping'], ['Obs','Não interfere no projeto'] ] },
+  { id:'pilar3', layer:'estrutura', label:'Pilar', code:'PIL-03', x:5.85,y:1.9,w:0.3,d:0.3,h:3.8,color:'#b09060',
+    info:[ ['Tipo','Pilar existente do shopping'], ['Obs','Não interfere no projeto'] ] },
+  { id:'pilar4', layer:'estrutura', label:'Pilar', code:'PIL-04', x:1.85,y:3.5,w:0.3,d:0.3,h:3.8,color:'#b09060',
+    info:[ ['Tipo','Pilar existente do shopping'] ] },
+  { id:'pilar5', layer:'estrutura', label:'Pilar', code:'PIL-05', x:3.85,y:3.5,w:0.3,d:0.3,h:3.8,color:'#b09060',
+    info:[ ['Tipo','Pilar existente do shopping'] ] },
+  { id:'pilar6', layer:'estrutura', label:'Pilar', code:'PIL-06', x:5.85,y:3.5,w:0.3,d:0.3,h:3.8,color:'#b09060',
+    info:[ ['Tipo','Pilar existente do shopping'] ] },
+
+  // ── PAINEL LED (infra no entreforro)
+  { id:'led1', layer:'telecom', label:'Ponto\nPainel LED', code:'LED-01', x:1.0,y:0.5,w:0.4,d:0.4,h:0.12,color:'#3a7a7a',
+    info:[ ['Tipo','Ponto de lógica para painel LED'], ['Obs','Instalado no entreforro'] ] },
+  { id:'led2', layer:'telecom', label:'Ponto\nPainel LED', code:'LED-02', x:3.2,y:0.5,w:0.4,d:0.4,h:0.12,color:'#3a7a7a',
+    info:[ ['Tipo','Ponto de lógica para painel LED'], ['Obs','Instalado no entreforro'] ] },
+  { id:'led3', layer:'telecom', label:'Ponto\nPainel LED', code:'LED-03', x:5.5,y:0.5,w:0.4,d:0.4,h:0.12,color:'#3a7a7a',
+    info:[ ['Tipo','Ponto de lógica para painel LED'], ['Obs','Instalado no entreforro'] ] },
+];
+
+// ── ACCESS POINTS ─────────────────────────────────────────────────────────────
+const APS = [
+  { id:'AP-01', x:0.8, y:1.0, info:'Área de vendas A — esquerda' },
+  { id:'AP-02', x:0.8, y:2.6, info:'Corredor / vendas A — fundo' },
+  { id:'AP-03', x:0.5, y:0.3, info:'Fachada — coluna O' },
+  { id:'AP-04', x:2.2, y:1.8, info:'Vendas A — centro' },
+  { id:'AP-05', x:3.2, y:1.0, info:'Vendas A — direita' },
+  { id:'AP-06', x:4.8, y:1.8, info:'Vendas B — centro' },
+  { id:'AP-07', x:1.8, y:0.3, info:'Fachada — coluna P/Q' },
+  { id:'AP-08', x:6.2, y:1.0, info:'Vendas B — direita' },
+  { id:'AP-09', x:2.5, y:0.3, info:'Fachada — coluna Q/R' },
+  { id:'AP-10', x:3.5, y:0.3, info:'Fachada — coluna R/S' },
+];
+
+// ── CÂMERAS CONTADOR DE FLUXO ─────────────────────────────────────────────────
+const CAMERAS = [
+  { id:'CAM-C1', x:0.5, y:0.1, info:'Módulo contagem — acima do forro — entrada O' },
+  { id:'CAM-C2', x:2.2, y:0.1, info:'Módulo contagem — acima do forro — entrada P/Q' },
+  { id:'CAM-C3', x:3.8, y:0.1, info:'Módulo contagem — acima do forro — entrada R/S' },
+  { id:'CAM-C4', x:5.5, y:0.1, info:'Módulo contagem — faixa central' },
+  { id:'CAM-C5', x:7.2, y:0.1, info:'Módulo contagem — acima do forro — coluna W' },
+  { id:'CAM-C6', x:4.0, y:3.3, info:'Módulo contagem — corredor central' },
+];
+
+// ── ANTENAS EAS ───────────────────────────────────────────────────────────────
+const ANTENAS = [
+  { id:'EAS-01', x:0.4,  y:0.05, info:'Antena antifurto — coluna O — entreforro' },
+  { id:'EAS-02', x:2.0,  y:0.05, info:'Antena antifurto — coluna P/Q' },
+  { id:'EAS-03', x:4.2,  y:0.05, info:'Antena antifurto — coluna S' },
+  { id:'EAS-04', x:6.0,  y:0.05, info:'Antena antifurto — coluna U/V' },
+];
+
+// ── PROJECTION ────────────────────────────────────────────────────────────────
+const GW = 8, GD = 5.5; // grid width, depth
+
+function project(x, y, z) {
+  const cx = x - GW/2, cy = y - GD/2;
+  const sc = 60 * zoom;
+  const ox = W/2 + panX, oy = H * 0.42 + panY;
+
+  if (view === 'top') {
+    return { px: ox + cx * sc, py: oy + cy * sc };
+  }
+  if (view === 'side') {
+    return { px: ox + cx * sc * 0.5, py: oy - z * sc + cy * sc * 0.2 };
+  }
+  // isometric
+  const rx2 = cx * Math.cos(rotZ) - cy * Math.sin(rotZ);
+  const ry2 = cx * Math.sin(rotZ) + cy * Math.cos(rotZ);
+  const pz  = ry2 * Math.sin(rotX) + z * Math.cos(rotX);
+  const py2 = ry2 * Math.cos(rotX) - z * Math.sin(rotX);
+  return { px: ox + rx2 * sc, py: oy + py2 * sc - pz * sc };
+}
+
+// ── COLOR UTILS ───────────────────────────────────────────────────────────────
+function hexRgb(hex) {
+  return [parseInt(hex.slice(1,3),16), parseInt(hex.slice(3,5),16), parseInt(hex.slice(5,7),16)];
+}
+function mk(hex, f) {
+  const [r,g,b] = hexRgb(hex);
+  return `rgba(${Math.round(Math.min(255,r*f))},${Math.round(Math.min(255,g*f))},${Math.round(Math.min(255,b*f))},1)`;
+}
+function alpha(hex, a) {
+  const [r,g,b] = hexRgb(hex);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+// ── HIT BOXES ─────────────────────────────────────────────────────────────────
+const hits = [];
+function addHit(path2d, data) { hits.push({ path: path2d, data }); }
+
+// ── DRAW BOX ─────────────────────────────────────────────────────────────────
+function drawBox(room, highlight) {
+  const { x, y, w, d, h, color } = room;
+  const gap = 0.03;
+  const x0=x+gap, y0=y+gap, w0=w-gap*2, d0=d-gap*2;
+  const hl = highlight ? 1.35 : 1;
+
+  const bl  = project(x0,     y0+d0, 0);
+  const br  = project(x0+w0,  y0+d0, 0);
+  const fl  = project(x0,     y0,    0);
+  const fr  = project(x0+w0,  y0,    0);
+  const tbl = project(x0,     y0+d0, h);
+  const tbr = project(x0+w0,  y0+d0, h);
+  const tfl = project(x0,     y0,    h);
+  const tfr = project(x0+w0,  y0,    h);
+
+  const stroke = highlight ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.08)';
+  const lw = highlight ? 1.2 : 0.5;
+
+  function face(pts, brightness, aVal=1) {
+    const p = new Path2D();
+    p.moveTo(pts[0].px, pts[0].py);
+    pts.slice(1).forEach(pt => p.lineTo(pt.px, pt.py));
+    p.closePath();
+    ctx.fillStyle = mk(color, brightness * hl);
+    ctx.strokeStyle = stroke; ctx.lineWidth = lw;
+    ctx.fill(p); ctx.stroke(p);
+    return p;
+  }
+
+  // floor
+  face([fl,fr,br,bl], 0.45);
+  // left face
+  const lp = face([fl,bl,tbl,tfl], 0.7);
+  // right face
+  face([fr,br,tbr,tfr], 0.58);
+  // top face (main clickable)
+  const tp = face([tfl,tfr,tbr,tbl], 1.0);
+
+  // store hit on top face
+  const hitPath = new Path2D();
+  hitPath.moveTo(tfl.px, tfl.py);
+  [tfr,tbr,tbl].forEach(p => hitPath.lineTo(p.px, p.py));
+  hitPath.closePath();
+  addHit(hitPath, room);
+
+  // label
+  if (view !== 'side') {
+    const mx = (tfl.px + tfr.px + tbr.px + tbl.px) / 4;
+    const my = (tfl.py + tfr.py + tbr.py + tbl.py) / 4;
+    const lines = room.label.split('\n');
+    const fs = Math.max(7, Math.min(11, 9 * zoom));
+    ctx.save();
+    ctx.font = `500 ${fs}px 'DM Sans', sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    if (highlight) { ctx.shadowColor='rgba(255,255,255,0.5)'; ctx.shadowBlur=6; }
+    lines.forEach((line, i) => {
+      ctx.fillText(line, mx, my + (i-(lines.length-1)/2)*(fs*1.3));
+    });
+    ctx.restore();
+  }
+}
+
+// ── DRAW ACCESS POINT ─────────────────────────────────────────────────────────
+function drawAP(ap, hl=false) {
+  const p = project(ap.x, ap.y, 1.95);
+  const r = Math.max(4, 5.5 * zoom);
+  // Rings
+  for (let i=2;i>=1;i--) {
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, r+i*5*zoom, Math.PI*1.1, Math.PI*1.9);
+    ctx.strokeStyle = `rgba(74,176,200,${0.25-i*0.05})`; ctx.lineWidth=1.2; ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(p.px, p.py, r, 0, Math.PI*2);
+  ctx.fillStyle = hl ? '#7adcf5' : '#4ab0c8'; ctx.strokeStyle='rgba(255,255,255,0.3)'; ctx.lineWidth=0.8;
+  ctx.fill(); ctx.stroke();
+  // label
+  const fs = Math.max(7, 8*zoom);
+  ctx.font = `${fs}px 'DM Mono', monospace`;
+  ctx.fillStyle = 'rgba(200,240,255,0.8)'; ctx.textAlign='center'; ctx.textBaseline='top';
+  ctx.fillText(ap.id, p.px, p.py+r+2);
+  // hit
+  const hp = new Path2D(); hp.arc(p.px, p.py, r+4, 0, Math.PI*2);
+  addHit(hp, { label: ap.id, code: ap.id, layer:'wifi',
+    info:[ ['Tipo','Access Point Wi-Fi'], ['Posição', ap.info], ['Cabo','Eletroduto + ponto RJ-45'] ] });
+}
+
+// ── DRAW CAMERA ───────────────────────────────────────────────────────────────
+function drawCamera(cam, hl=false) {
+  const p = project(cam.x, cam.y, 2.0);
+  const s = Math.max(4, 5 * zoom);
+  ctx.save();
+  ctx.translate(p.px, p.py);
+  ctx.beginPath();
+  ctx.moveTo(0,-s); ctx.lineTo(s,s); ctx.lineTo(-s,s); ctx.closePath();
+  ctx.fillStyle = hl ? '#ffd060' : '#e8b040'; ctx.strokeStyle='rgba(255,255,255,0.2)'; ctx.lineWidth=0.7;
+  ctx.fill(); ctx.stroke();
+  const fs = Math.max(6, 7*zoom);
+  ctx.font = `${fs}px 'DM Mono', monospace`;
+  ctx.fillStyle='rgba(255,230,150,0.8)'; ctx.textAlign='center'; ctx.textBaseline='top';
+  ctx.fillText(cam.id, 0, s+2);
+  ctx.restore();
+  const hp = new Path2D(); hp.arc(p.px, p.py, s+5, 0, Math.PI*2);
+  addHit(hp, { label: cam.id, code: cam.id, layer:'cameras',
+    info:[ ['Tipo','Câmera / Módulo contador de fluxo'], ['Posição', cam.info],
+           ['Instalação','Acima do forro — entreforro'], ['Cabo','Eletroduto dedicado (IDV)'] ] });
+}
+
+// ── DRAW ANTENA EAS ───────────────────────────────────────────────────────────
+function drawAntena(ant, hl=false) {
+  const p = project(ant.x, ant.y, 2.05);
+  const s = Math.max(3, 4*zoom);
+  ctx.save(); ctx.translate(p.px, p.py);
+  ctx.beginPath();
+  ctx.moveTo(-s,-s); ctx.lineTo(s,-s); ctx.lineTo(s,s); ctx.lineTo(-s,s); ctx.closePath();
+  ctx.fillStyle = hl ? '#ff8080' : '#9a5050'; ctx.strokeStyle='rgba(255,200,200,0.3)'; ctx.lineWidth=0.7;
+  ctx.fill(); ctx.stroke();
+  const fs = Math.max(6,7*zoom);
+  ctx.font=`${fs}px 'DM Mono', monospace`; ctx.fillStyle='rgba(255,180,180,0.8)';
+  ctx.textAlign='center'; ctx.textBaseline='top'; ctx.fillText(ant.id, 0, s+2);
+  ctx.restore();
+  const hp = new Path2D(); hp.arc(p.px, p.py, s+6, 0, Math.PI*2);
+  addHit(hp, { label: ant.id, code: ant.id, layer:'telecom',
+    info:[ ['Tipo','Antena antifurto — sistema EAS'], ['Posição', ant.info],
+           ['Switch','Switch do sistema no entreforro'], ['Cabo','Eletroduto dedicado'] ] });
+}
+
+// ── DRAW GRID ─────────────────────────────────────────────────────────────────
+function drawGrid() {
+  ctx.save(); ctx.strokeStyle='rgba(255,255,255,0.05)'; ctx.lineWidth=0.4;
+  for (let gx=0;gx<=GW;gx++) {
+    const a=project(gx,0,0), b=project(gx,GD,0);
+    ctx.beginPath(); ctx.moveTo(a.px,a.py); ctx.lineTo(b.px,b.py); ctx.stroke();
+  }
+  for (let gy=0;gy<=Math.ceil(GD);gy++) {
+    const a=project(0,gy,0), b=project(GW,gy,0);
+    ctx.beginPath(); ctx.moveTo(a.px,a.py); ctx.lineTo(b.px,b.py); ctx.stroke();
+  }
+  // Column labels O-W
+  const cols=['O','P','Q','R','S','T','U','V','W'];
+  const rows=['20','21','22','23','24','25'];
+  ctx.fillStyle='rgba(255,255,255,0.2)';
+  ctx.font=`${Math.max(8,9*zoom)}px 'DM Mono',monospace`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  cols.forEach((c,i)=>{
+    const p=project(i+0.5,-0.5,0); ctx.fillText(c,p.px,p.py);
+  });
+  rows.forEach((r,i)=>{
+    const p=project(-0.5,i+0.5,0); ctx.fillText(r,p.px,p.py);
+  });
+  ctx.restore();
+}
+
+// ── DRAW COMPASS ──────────────────────────────────────────────────────────────
+function drawCompass() {
+  ctx.save(); ctx.translate(W-44, H-44);
+  ['N','S','L','O'].forEach((dir,i)=>{
+    const ang=[Math.PI*1.5,Math.PI*0.5,0,Math.PI][i];
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(ang)*18,Math.sin(ang)*18);
+    ctx.strokeStyle='rgba(255,255,255,0.3)'; ctx.lineWidth=1; ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.25)'; ctx.font='9px sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(dir,Math.cos(ang)*26,Math.sin(ang)*26);
+  });
+  ctx.restore();
+}
+
+// ── DRAW SCALE BAR ────────────────────────────────────────────────────────────
+function drawScaleBar() {
+  if (view !== 'top') return;
+  const sc = 60 * zoom;
+  const len = sc; // 1 módulo
+  ctx.save();
+  const bx=30, by=H-24;
+  ctx.fillStyle='rgba(255,255,255,0.7)'; ctx.fillRect(bx,by-2,len,3);
+  ctx.fillRect(bx,by-6,2,8); ctx.fillRect(bx+len,by-6,2,8);
+  ctx.font='9px DM Mono,monospace'; ctx.fillStyle='rgba(255,255,255,0.5)';
+  ctx.textAlign='left'; ctx.textBaseline='top'; ctx.fillText('≈ 3m',bx+len+6,by-5);
+  ctx.restore();
+}
+
+// ── MAIN DRAW ─────────────────────────────────────────────────────────────────
+function draw() {
+  ctx.clearRect(0,0,W,H);
+  hits.length = 0;
+
+  // Background subtle grid floor
+  drawGrid();
+
+  // Sort rooms for painter's algorithm (depth sort)
+  const vis = ROOMS.filter(r => layers[r.layer]);
+  const sorted = [...vis].sort((a,b)=>(a.x+a.y)-(b.x+b.y));
+  sorted.forEach(r => drawBox(r, hovered===r.id));
+
+  // Overlay elements
+  if (layers.wifi)    APS.forEach(ap  => drawAP(ap,    hovered===ap.id));
+  if (layers.cameras) CAMERAS.forEach(c => drawCamera(c, hovered===c.id));
+  if (layers.telecom) ANTENAS.forEach(a => drawAntena(a, hovered===a.id));
+
+  drawCompass();
+  drawScaleBar();
+
+  // Watermark / title
+  ctx.save();
+  ctx.font=`500 11px 'DM Mono',monospace`; ctx.fillStyle='rgba(255,255,255,0.12)';
+  ctx.textAlign='left'; ctx.textBaseline='top'; ctx.fillText('C&A 560 · PLANTA BAIXA · PAV. INFERIOR · IDV · Rev.02',10,8);
+  ctx.restore();
+}
+
+// ── INTERACTIONS ──────────────────────────────────────────────────────────────
+function showTooltip(data, mx, my) {
+  ttTitle.textContent = data.label || data.id || '—';
+  ttCode.textContent  = data.code  || data.id || '—';
+  ttBody.innerHTML    = (data.info||[]).map(([k,v])=>
+    `<div class="tt-row"><span class="tt-icon">›</span><span style="color:var(--text3);min-width:80px">${k}</span><span>${v}</span></div>`
+  ).join('');
+  tooltip.style.left = (mx+16)+'px'; tooltip.style.top  = (my-10)+'px';
+  tooltip.classList.add('show');
+}
+function hideTooltip() { tooltip.classList.remove('show'); }
+
+function getHit(mx, my) {
+  for (let i=hits.length-1;i>=0;i--) {
+    if (ctx.isPointInPath(hits[i].path, mx*devicePixelRatio, my*devicePixelRatio))
+      return hits[i].data;
+  }
+  return null;
+}
+
+C.addEventListener('mousemove', e => {
+  const r = C.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (dragging) {
+    const dx=e.clientX-lastX, dy=e.clientY-lastY;
+    lastX=e.clientX; lastY=e.clientY;
+    if (view==='iso') { rotZ+=dx*0.007; rotX+=dy*0.007; rotX=Math.max(0.15,Math.min(1.3,rotX)); }
+    else { panX+=dx; panY+=dy; }
+    hovered=null; hideTooltip(); draw(); return;
+  }
+  const hit = getHit(mx,my);
+  if (hit) {
+    hovered = hit.id; C.style.cursor='pointer';
+    showTooltip(hit, e.clientX, e.clientY); draw();
+  } else {
+    hovered=null; C.style.cursor='grab'; hideTooltip(); draw();
+  }
+});
+C.addEventListener('mousedown', e => { dragging=true; lastX=e.clientX; lastY=e.clientY; C.style.cursor='grabbing'; });
+window.addEventListener('mouseup', () => { dragging=false; C.style.cursor='grab'; });
+C.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoom *= e.deltaY>0 ? 0.92 : 1.09;
+  zoom=Math.max(0.3,Math.min(4,zoom));
+  draw();
+},{passive:false});
+
+// Touch
+let lt0=0,lt1=0;
+C.addEventListener('touchstart',e=>{
+  if(e.touches.length===1){dragging=true;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;}
+  if(e.touches.length===2){dragging=false;lt0=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);}
+},{passive:true});
+C.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  if(e.touches.length===1&&dragging){
+    const dx=e.touches[0].clientX-lastX,dy=e.touches[0].clientY-lastY;
+    lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;
+    if(view==='iso'){rotZ+=dx*0.009;rotX+=dy*0.009;rotX=Math.max(0.15,Math.min(1.3,rotX));}
+    else{panX+=dx;panY+=dy;}
+    draw();
+  }
+  if(e.touches.length===2){
+    const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    zoom*=d/lt0;lt0=d;zoom=Math.max(0.3,Math.min(4,zoom));draw();
+  }
+},{passive:false});
+C.addEventListener('touchend',()=>{dragging=false;});
+
+// ── VIEW & LAYER CONTROLS ─────────────────────────────────────────────────────
+function setView(v) {
+  view=v; panX=0; panY=0; zoom=1;
+  if(v==='iso'){rotX=0.52;rotZ=0.62;}
+  document.querySelectorAll('.vbtn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('btn-'+v).classList.add('active');
+  draw();
+}
+// fix button ids
+document.querySelectorAll('.vbtn').forEach((b,i)=>{
+  b.id=['btn-iso','btn-top','btn-side'][i]||b.id;
+});
+
+function toggleLayer(l) {
+  layers[l]=!layers[l];
+  const btn=document.getElementById('lbtn-'+l);
+  btn.classList.toggle('on',layers[l]);
+  draw();
+}
+
+function preparePrint() {
+  const prev=view; setView('top');
+  setTimeout(()=>{ window.print(); setTimeout(()=>setView(prev),800); },200);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+window.addEventListener('resize', resize);
+resize();
+</script>
+</body>
+</html>
